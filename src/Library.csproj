@@ -1,0 +1,24 @@
+<!-- Factory-owned file: agents must not edit it. Dependencies are added by the factory
+     (its scripts/AddDependency tool) at exact versions; shared settings live in
+     Directory.Build.props. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Trysac.UnityPerfProbe</AssemblyName>
+    <RootNamespace>Trysac.UnityPerfProbe</RootNamespace>
+    <PackageId>Trysac.UnityPerfProbe</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Unity probe that runs a fixed scene in the built executable after warm-up, reports frame time statistics, CPU, GPU, memory and GC, estimates the cost of effect groups and compares against the budget</Description>
+    <Authors>Miguel Gomez</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Trysac/u809-unity-perf-probe</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Trysac/u809-unity-perf-probe</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
