@@ -1,31 +1,9 @@
 # Architecture
 
-## Purpose
+The library has three layers.
 
-`Trysac.UnityPerfProbe` is a small, dependency-free .NET library: Unity probe that runs a fixed scene in the built executable after warm-up, reports frame time statistics, CPU, GPU, memory and GC, estimates the cost of effect groups and compares against the budget
+- **Core** (no UnityEngine): `PerfStats` (percentiles, frame statistics, seeded bootstrap comparison), `RawRun` and `Limits` (bounded, depth-limited parsing), `ReportBuilder` (budget verdict, C3 report, extra file and C5 document), `SchemaValidator` (exact shapes, no other keys at any level).
+- **Command**: `ProbeCommand` reads raw samples and a limits file, validates both outputs, and writes only with `--apply`. Paths stay relative to the checked root.
+- **Unity package**: `unity/` reads `FrameTimingManager` and `ProfilerRecorder` in the built player and writes the raw samples. It holds no statistics and does not reference the core; the JSON file is the only link. This repository builds with dotnet only, so CI does not compile it.
 
-## Shape
-
-```text
-caller code --> namespace Trysac.UnityPerfProbe (src/)
-                    |
-                    +-- static classes with pure functions; no I/O, no global mutable state
-                    +-- internal helpers (optional)
-```
-
-- **Public API**: every `public` type and member of the assembly. `internal` types may change
-  without a major version.
-- **Errors**: invalid input throws an `ArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `<exception>`; null arguments throw
-  `ArgumentNullException`. The library never writes to the console or exits.
-- **Side effects**: none. If a feature needs I/O, accept a `Stream`, a `TextReader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check/` is the single definition of the gates; `fabrica.json` tells the factory and CI how
-to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+Decisions: warm-up samples are dropped before any statistic; a missing measure is null, never 0; a hitch is a frame longer than `hitch_threshold_ms` (50 by default); the verdict is `not_measured` (exit 3) when vsync or a frame cap is on or no frame remains; every error is a `PerfException` with a stable `Code`.

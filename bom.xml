@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.6" version="1">
+  <metadata>
+    <component type="application" bom-ref="root">
+      <name>u809-unity-perf-probe</name>
+    </component>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="nuget:FSharp.Core@5.0.2">
+      <name>FSharp.Core</name>
+      <version>5.0.2</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">0e971a8ea10d81bdd55da1f0d4529f552f935b0133724d4f09a8ea2f004056bb5dd657f177b4fc248495641755d665fdfb6838f3eb4882935a54958e6dd32b07</hash>
+      </hashes>
+      <purl>pkg:nuget/FSharp.Core@5.0.2</purl>
+    </component>
+    <component type="library" bom-ref="nuget:FsCheck@3.6.0">
+      <name>FsCheck</name>
+      <version>3.6.0</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">5e3679b167ff40a2ea07d68c286ec5beb4fff009367cfa34ca046cb629dd05665653c3f711c9af609e54917d1d6882f8f9b65e6a20fd4e191fb46948c7765ec1</hash>
+      </hashes>
+      <purl>pkg:nuget/FsCheck@3.6.0</purl>
+    </component>
+    <component type="library" bom-ref="nuget:FsCheck.Xunit@3.6.0">
+      <name>FsCheck.Xunit</name>
+      <version>3.6.0</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">f89f6e909f2fefd15cf11c8d5a176ecc7952080f39a5cf04299a9ec2bbbd9c4e84df2b5a0d5764c7d15b8c5c03b0444d2e3e15910d337cc4cb000a3dd79161b5</hash>
+      </hashes>
+      <purl>pkg:nuget/FsCheck.Xunit@3.6.0</purl>
+    </component>
+    <component type="library" bom-ref="nuget:Microsoft.CodeCoverage@18.11.1">
+      <name>Microsoft.CodeCoverage</name>
+      <version>18.11.1</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">13755d7a4b2bae43747e9fc58ec7ebdf2ada3461db831471de4da98d522885889970272b5d0fc3cfa617eca719a71f0d09fe06f32aa7180e4e9cc6a576cfea8e</hash>
+      </hashes>
+      <purl>pkg:nuget/Microsoft.CodeCoverage@18.11.1</purl>
+    </component>
+    <component type="library" bom-ref="nuget:Microsoft.NET.Test.Sdk@18.11.1">
+      <name>Microsoft.NET.Test.Sdk</name>
+      <version>18.11.1</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">5a145965bfa82c00769de6936bbef7bdf3e5f9e2327da32d0d26411c526d59c72dcb43996cf5e2988cc3bf5fddbb1e7f4abdbf1aa284cce4fc538dbde60d4626</hash>
+      </hashes>
+      <purl>pkg:nuget/Microsoft.NET.Test.Sdk@18.11.1</purl>
+    </component>
+    <component type="library" bom-ref="nuget:Microsoft.TestPlatform.ObjectModel@18.11.1">
+      <name>Microsoft.TestPlatform.ObjectModel</name>
+      <version>18.11.1</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">0963f4c27ea4b752d82933c895065b925b195590eeae3b33857e7e8a341ac454c9e29e923728278ae76d4dcc08c4f5359834c76daec7dc0c10d400b8d0003a6f</hash>
+      </hashes>
+      <purl>pkg:nuget/Microsoft.TestPlatform.ObjectModel@18.11.1</purl>
+    </component>
+    <component type="library" bom-ref="nuget:Microsoft.TestPlatform.TestHost@18.11.1">
+      <name>Microsoft.TestPlatform.TestHost</name>
+      <version>18.11.1</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">75540c6fc180acbfaf5a04db6213a0b0203580a235979da37ddc3da6f42269eb7921bcf08a84030b36c60d5b7d41e7870ab32785e5b6140f929bdda6c46afedf</hash>
+      </hashes>
+      <purl>pkg:nuget/Microsoft.TestPlatform.TestHost@18.11.1</purl>
+    </component>
+    <component type="library" bom-ref="nuget:coverlet.collector@10.1.0">
+      <name>coverlet.collector</name>
+      <version>10.1.0</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">4a56022079c163120d494a51ef94a23392449a7c75d69a93f8073f0bf7d4a934c0d1d2cf97d798ce615728abb199084bdd9753425e0f043dd8740c406ae68a2d</hash>
+      </hashes>
+      <purl>pkg:nuget/coverlet.collector@10.1.0</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit@2.9.3">
+      <name>xunit</name>
+      <version>2.9.3</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">4e55d00629cadf92e938f28702a6cb638c6511e9fd4c169f8ecd15e4a9c0e3066ca102d02628ab091e026c85ef387f0dce45b861e24a3f93ff067ae8766d21f5</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit@2.9.3</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit.abstractions@2.0.3">
+      <name>xunit.abstractions</name>
+      <version>2.0.3</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">a68b7523860ec655a321be639b0bef40d6d3ad9de5250fa35069068d613784414cd25e603a70564be1f7aac7b1ebcb3970ee7683ee38be91b3840b7ee36bf02a</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit.abstractions@2.0.3</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit.analyzers@1.18.0">
+      <name>xunit.analyzers</name>
+      <version>1.18.0</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">3ad14c1cdf32a887183fdc1c548809aead3501f4f18a38c0a950f2fd6790552cab0c2d51cc159e40fced2f8f43376b325d16a1f136277ef934df9b3b2fde4465</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit.analyzers@1.18.0</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit.assert@2.9.3">
+      <name>xunit.assert</name>
+      <version>2.9.3</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">fcaab6f1f084ecc8ce578d982d5440273445d16984aac99f966d1c7e93231adcd0da5479998563d7f8b463cb8300e2dcce42f7fe302baf07a17cc0f462880c00</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit.assert@2.9.3</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit.core@2.9.3">
+      <name>xunit.core</name>
+      <version>2.9.3</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">062004bea1afca67b5f70134c1329d0031fe365a18aa292253499c9e688dc97685f47c87984eacaffdc30b9be706482c59a13ac8fc96b332923d202959d45579</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit.core@2.9.3</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit.extensibility.core@2.9.3">
+      <name>xunit.extensibility.core</name>
+      <version>2.9.3</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">91fdec8b46139f66bc27c79935bfb3169c1fa32bc8ad0ee2bcd939658039cae624d5b12d31ee03c49d8217faac4609849c3afb3275b59b1ca505a1d3678a84ac</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit.extensibility.core@2.9.3</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit.extensibility.execution@2.9.3">
+      <name>xunit.extensibility.execution</name>
+      <version>2.9.3</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">c8c6fabcc112952ac4dd67e3ed5e9c8d0dd2e135dd5e946a61e344237cec5f7d6e4ec18c263130ea80f9179bb57079cca6d8e11040a79994ac3f107a0a16470d</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit.extensibility.execution@2.9.3</purl>
+    </component>
+    <component type="library" bom-ref="nuget:xunit.runner.visualstudio@3.1.5">
+      <name>xunit.runner.visualstudio</name>
+      <version>3.1.5</version>
+      <scope>excluded</scope>
+      <hashes>
+        <hash alg="SHA-512">b4a8bb7524f03f89b99bd7973ccd8899ee0a9fbc4d7f8c78cd3f6c74b3bf1b88595674024623135a8499a88fe961355e236ee83cfa8704a608fc38c9f46b1880</hash>
+      </hashes>
+      <purl>pkg:nuget/xunit.runner.visualstudio@3.1.5</purl>
+    </component>
+  </components>
+</bom>
