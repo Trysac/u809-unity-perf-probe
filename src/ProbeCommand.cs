@@ -8,7 +8,7 @@ namespace Trysac.UnityPerfProbe;
 public static class ProbeCommand
 {
     /// <summary>Usage text.</summary>
-    public const string Usage = "usage: probe --samples <raw.json> --limits <limits.json> [--out <report.json>] [--tool-report <path>] [--seed <n>] [--apply]";
+    public const string Usage = "usage: probe --samples <raw.json> --limits <limits.json> [--run <raw.json>]... [--previous <raw.json>] [--group <name>=<raw.json>]... [--out <report.json>] [--tool-report <path>] [--seed <n>] [--apply]";
 
     /// <summary>Runs the command; nothing is written without <c>--apply</c>.</summary>
     /// <param name="args">Arguments.</param>
@@ -48,6 +48,9 @@ public static class ProbeCommand
         string? samples = null;
         string? limits = null;
         string? tool = null;
+        string? previous = null;
+        var runs = new List<string>();
+        var groups = new List<(string Name, string Path)>();
         var output = "perf-report.json";
         var apply = false;
         ulong seed = 42;
@@ -55,6 +58,15 @@ public static class ProbeCommand
         {
             switch (args[i])
             {
+                case "--run":
+                    runs.Add(Value(args, ref i));
+                    break;
+                case "--previous":
+                    previous = Value(args, ref i);
+                    break;
+                case "--group":
+                    groups.Add(GroupArgument(Value(args, ref i)));
+                    break;
                 case "--apply":
                     apply = true;
                     break;
@@ -87,10 +99,20 @@ public static class ProbeCommand
         var rootFull = Path.GetFullPath(root);
         var samplesBytes = ReadBounded(rootFull, samples);
         var limitsBytes = ReadBounded(rootFull, limits);
-        var raw = RawRun.Parse(Encoding.UTF8.GetString(samplesBytes));
         var parsedLimits = Limits.Parse(Encoding.UTF8.GetString(limitsBytes));
         var limitsHash = Hash(limitsBytes);
-        InputFile[] inputs = [new InputFile(Normalize(samples), Hash(samplesBytes)), new InputFile(Normalize(limits), limitsHash)];
+        List<InputFile> inputs = [new InputFile(Normalize(samples), Hash(samplesBytes)), new InputFile(Normalize(limits), limitsHash)];
+        RawRun Load(string path)
+        {
+            var bytes = ReadBounded(rootFull, path);
+            inputs.Add(new InputFile(Normalize(path), Hash(bytes)));
+            return RawRun.Parse(Encoding.UTF8.GetString(bytes));
+        }
+        var raw = RunSet.Merge(
+            RawRun.Parse(Encoding.UTF8.GetString(samplesBytes)),
+            runs.Select(Load).ToList(),
+            previous is null ? null : Load(previous),
+            groups.Select(g => (g.Name, Load(g.Path))).ToList());
         var outputFull = Resolve(rootFull, output);
         var extraRel = Path.ChangeExtension(output, ".extra.json");
         var toolRel = tool ?? Path.ChangeExtension(output, ".tool.json");
@@ -101,10 +123,17 @@ public static class ProbeCommand
         stdout.WriteLine(result.Summary);
         if (apply)
         {
-            Write(outputFull, result.C3Json);
+            if (result.C3Json is null)
+            {
+                File.Delete(outputFull);
+            }
+            else
+            {
+                Write(outputFull, result.C3Json);
+                stdout.WriteLine("wrote " + Normalize(output));
+            }
             Write(extraFull, result.ExtraJson);
             Write(toolFull, result.ToolJson);
-            stdout.WriteLine("wrote " + Normalize(output));
             stdout.WriteLine("wrote " + Normalize(extraRel));
             stdout.WriteLine("wrote " + Normalize(toolRel));
         }
@@ -113,6 +142,16 @@ public static class ProbeCommand
             stdout.WriteLine("dry run: nothing written, pass --apply to write the reports");
         }
         return result.ExitCode;
+    }
+
+    private static (string Name, string Path) GroupArgument(string text)
+    {
+        var at = text.IndexOf('=', StringComparison.Ordinal);
+        if (at < 1 || at > 120 || at == text.Length - 1)
+        {
+            throw new PerfException("usage", "--group must be <name>=<samples file>");
+        }
+        return (text[..at], text[(at + 1)..]);
     }
 
     private static string Value(IReadOnlyList<string> args, ref int index)
@@ -129,6 +168,10 @@ public static class ProbeCommand
 
     private static string Resolve(string rootFull, string relative)
     {
+        if (relative.Length is 0 or > 300)
+        {
+            throw new PerfException("bad-path", "paths must have 1 to 300 characters");
+        }
         if (Path.IsPathRooted(relative) || relative.Split(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar).Contains(".."))
         {
             throw new PerfException("bad-path", "paths must be relative to the checked root and stay inside it");

@@ -28,6 +28,12 @@ internal static class JsonRead
         throw Bad(name);
     }
 
+    public static string Text(JsonElement o, string name, int min, int max)
+    {
+        var text = Str(o, name);
+        return text.Length < min || text.Length > max ? throw Bad(name) : text;
+    }
+
     public static string? OptStr(JsonElement o, string name)
     {
         if (!o.TryGetProperty(name, out var v) || v.ValueKind == JsonValueKind.Null)
@@ -59,6 +65,12 @@ internal static class JsonRead
     {
         var d = Num(o, name);
         return d < 0 ? throw Bad(name) : d;
+    }
+
+    public static double Positive(JsonElement o, string name)
+    {
+        var d = Num(o, name);
+        return d <= 0 ? throw Bad(name) : d;
     }
 
     public static double? OptNonNeg(JsonElement o, string name)
@@ -103,7 +115,7 @@ internal static class JsonRead
         var result = new List<double>();
         foreach (var e in List(o, name, max))
         {
-            if (e.ValueKind != JsonValueKind.Number || !e.TryGetDouble(out var d) || !double.IsFinite(d) || d < 0)
+            if (e.ValueKind != JsonValueKind.Number || !e.TryGetDouble(out var d) || !double.IsFinite(d) || d <= 0)
             {
                 throw Bad(name);
             }
@@ -114,12 +126,12 @@ internal static class JsonRead
 
     public static bool IsHex(string text, int min, int max)
     {
-        return text.Length >= min && text.Length <= max && text.All(Uri.IsHexDigit);
+        return text.Length >= min && text.Length <= max && text.All(char.IsAsciiHexDigitLower);
     }
 }
 
 /// <summary>One raw frame sample; optional measures are null when not available.</summary>
-/// <param name="T">Seconds since the start of the run.</param>
+/// <param name="T">Start of the frame, in seconds since the start of the run.</param>
 /// <param name="FrameMs">Frame time in ms.</param>
 /// <param name="CpuMs">CPU frame time in ms, or null.</param>
 /// <param name="GpuMs">GPU frame time in ms, or null (never 0 for unknown).</param>
@@ -137,7 +149,7 @@ public sealed record GroupOff(string Name, double P95OffMs);
 /// <param name="DurationS">Run length in seconds.</param>
 /// <param name="WarmupS">Warm-up in seconds, excluded from every statistic.</param>
 /// <param name="EngineVersion">Engine version.</param>
-/// <param name="Commit">Commit, 7 to 40 hex characters.</param>
+/// <param name="Commit">Commit, 7 to 40 lower-case hex characters.</param>
 /// <param name="GpuClass">GPU class.</param>
 /// <param name="CpuClass">CPU class.</param>
 /// <param name="OsFamily">OS family.</param>
@@ -234,7 +246,7 @@ public sealed record RawRun(
             }
             samples.Add(new Sample(
                 JsonRead.NonNeg(s, "t"),
-                JsonRead.NonNeg(s, "frame_ms"),
+                JsonRead.Positive(s, "frame_ms"),
                 JsonRead.OptNonNeg(s, "cpu_ms"),
                 JsonRead.OptNonNeg(s, "gpu_ms"),
                 JsonRead.OptNonNeg(s, "gc_alloc_kb"),
@@ -247,19 +259,19 @@ public sealed record RawRun(
             {
                 throw JsonRead.Bad("groups");
             }
-            groups.Add(new GroupOff(JsonRead.Str(g, "name"), JsonRead.NonNeg(g, "p95_off_ms")));
+            groups.Add(new GroupOff(JsonRead.Text(g, "name", 1, 120), JsonRead.Positive(g, "p95_off_ms")));
         }
         var previous = JsonRead.NumberList(root, "previous_frame_ms", PerfStats.MaxSamples);
         return new RawRun(
-            JsonRead.Str(root, "scene"),
+            JsonRead.Text(root, "scene", 1, 200),
             duration,
             JsonRead.NonNeg(root, "warmup_s"),
-            JsonRead.Str(root, "engine_version"),
+            JsonRead.Text(root, "engine_version", 1, 60),
             commit,
-            JsonRead.Str(machine, "gpu_class"),
-            JsonRead.Str(machine, "cpu_class"),
+            JsonRead.Text(machine, "gpu_class", 0, 80),
+            JsonRead.Text(machine, "cpu_class", 0, 80),
             os,
-            JsonRead.Str(root, "profile"),
+            JsonRead.Text(root, "profile", 0, 120),
             JsonRead.OptBool(root, "editor") ?? false,
             JsonRead.OptBool(root, "vsync_or_cap") ?? false,
             JsonRead.OptBool(root, "plugged"),
@@ -274,7 +286,8 @@ public sealed record RawRun(
 /// <summary>The limits file.</summary>
 /// <param name="P95MsMax">Budget for the p95 in ms, or null when the file has none.</param>
 /// <param name="P95VariationPct">Accepted p95 variation over repeat runs, in percent.</param>
-public sealed record Limits(double? P95MsMax, double P95VariationPct)
+/// <param name="HitchMs">A frame longer than this is a hitch, in ms.</param>
+public sealed record Limits(double? P95MsMax, double P95VariationPct, double HitchMs = PerfStats.DefaultHitchThresholdMs)
 {
     /// <summary>Default accepted variation in percent.</summary>
     public const double DefaultVariationPct = 5;
@@ -316,7 +329,12 @@ public sealed record Limits(double? P95MsMax, double P95VariationPct)
             {
                 throw JsonRead.Bad("p95_variation_pct", "bad-config");
             }
-            return new Limits(max, variation);
+            var hitch = JsonRead.OptNum(root, "hitch_threshold_ms", "bad-config") ?? PerfStats.DefaultHitchThresholdMs;
+            if (hitch <= 0)
+            {
+                throw JsonRead.Bad("hitch_threshold_ms", "bad-config");
+            }
+            return new Limits(max, variation, hitch);
         }
     }
 }

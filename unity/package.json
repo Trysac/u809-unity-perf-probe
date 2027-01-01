@@ -1,0 +1,12 @@
+{
+  "name": "com.trysac.unity-perf-probe",
+  "version": "0.1.0",
+  "displayName": "Unity Perf Probe",
+  "description": "Records the frame times of a fixed scene in the built player. Statistics, comparison and verdict run outside Unity.",
+  "unity": "6000.3",
+  "license": "MIT",
+  "author": {
+    "name": "Trysac",
+    "url": "https://github.com/Trysac"
+  }
+}

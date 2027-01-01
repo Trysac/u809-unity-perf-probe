@@ -5,7 +5,7 @@ namespace Trysac.UnityPerfProbe;
 /// <param name="P50">Median frame time in ms.</param>
 /// <param name="P95">95th percentile in ms.</param>
 /// <param name="P99">99th percentile in ms.</param>
-/// <param name="Hitches">Frames longer than twice the median.</param>
+/// <param name="Hitches">Frames longer than the hitch threshold.</param>
 /// <param name="Worst1PctMs">Mean of the slowest 1 % of frames in ms.</param>
 public sealed record FrameStats(double Mean, double P50, double P95, double P99, int Hitches, double Worst1PctMs);
 
@@ -20,45 +20,54 @@ public sealed record Comparison(double DeltaP95Ms, double CiLowMs, double CiHigh
 /// <summary>Pure statistics: percentiles, frame statistics and seeded bootstrap comparison.</summary>
 public static class PerfStats
 {
+    private const double Confidence = 0.95;
+
     /// <summary>Largest accepted number of values.</summary>
     public const int MaxSamples = 1_000_000;
 
     /// <summary>Largest accepted number of bootstrap iterations.</summary>
     public const int MaxIterations = 20_000;
 
-    /// <summary>Percentile by linear interpolation between closest ranks.</summary>
-    /// <param name="values">Non-negative finite values.</param>
-    /// <param name="percentile">0 to 100.</param>
+    /// <summary>Default hitch threshold in ms, the same as the Unreal probe.</summary>
+    public const double DefaultHitchThresholdMs = 50.0;
+
+    /// <summary>Nearest-rank percentile: always one of the measured values.</summary>
+    /// <param name="values">Positive finite values.</param>
+    /// <param name="percentile">1 to 100.</param>
     /// <returns>The percentile.</returns>
     /// <exception cref="PerfException">Empty, too large or invalid input, or a percentile out of range.</exception>
-    public static double Percentile(IReadOnlyList<double> values, double percentile)
+    public static double Percentile(IReadOnlyList<double> values, int percentile)
     {
         ArgumentNullException.ThrowIfNull(values);
         Validate(values);
-        if (double.IsNaN(percentile) || percentile < 0 || percentile > 100)
+        if (percentile < 1 || percentile > 100)
         {
-            throw new PerfException("bad-percentile", "percentile must be within 0 and 100");
+            throw new PerfException("bad-percentile", "percentile must be within 1 and 100");
         }
-        return Interpolate(Sorted(values), percentile);
+        return Rank(Sorted(values), percentile);
     }
 
-    /// <summary>Computes the frame statistics; a hitch is a frame longer than twice the median.</summary>
+    /// <summary>Computes the frame statistics; a hitch is a frame longer than a fixed threshold.</summary>
     /// <param name="frameMs">Frame times in ms.</param>
+    /// <param name="hitchThresholdMs">Threshold in ms, greater than 0.</param>
     /// <returns>The statistics.</returns>
     /// <exception cref="PerfException">Empty, too large or invalid input.</exception>
-    public static FrameStats Compute(IReadOnlyList<double> frameMs)
+    public static FrameStats Compute(IReadOnlyList<double> frameMs, double hitchThresholdMs = DefaultHitchThresholdMs)
     {
         ArgumentNullException.ThrowIfNull(frameMs);
         Validate(frameMs);
+        if (!double.IsFinite(hitchThresholdMs) || hitchThresholdMs <= 0)
+        {
+            throw new PerfException("bad-threshold", "the hitch threshold must be finite and greater than 0");
+        }
         var sorted = Sorted(frameMs);
-        var p50 = Interpolate(sorted, 50);
         var worstCount = Math.Max(1, (int)Math.Ceiling(sorted.Length * 0.01));
         return new FrameStats(
             sorted.Average(),
-            p50,
-            Interpolate(sorted, 95),
-            Interpolate(sorted, 99),
-            sorted.Count(v => v > 2 * p50),
+            Rank(sorted, 50),
+            Rank(sorted, 95),
+            Rank(sorted, 99),
+            sorted.Count(v => v > hitchThresholdMs),
             sorted.TakeLast(worstCount).Average());
     }
 
@@ -89,13 +98,15 @@ public static class PerfStats
         {
             Resample(prev, bootPrev, state);
             Resample(cur, bootCur, state);
-            diffs[i] = Interpolate(bootCur, 95) - Interpolate(bootPrev, 95);
+            diffs[i] = Rank(bootCur, 95) - Rank(bootPrev, 95);
         }
         Array.Sort(diffs);
+        var low = (int)((1 - Confidence) / 2 * iterations);
+        var high = Math.Min(iterations - 1, (int)((1 + Confidence) / 2 * iterations));
         return new Comparison(
-            Interpolate(cur, 95) - Interpolate(prev, 95),
-            Interpolate(diffs, 2.5),
-            Interpolate(diffs, 97.5),
+            Rank(cur, 95) - Rank(prev, 95),
+            diffs[low],
+            diffs[high],
             iterations,
             seed);
     }
@@ -116,13 +127,8 @@ public static class PerfStats
         return array;
     }
 
-    private static double Interpolate(double[] sorted, double percentile)
-    {
-        var rank = percentile / 100 * (sorted.Length - 1);
-        var lo = (int)Math.Floor(rank);
-        var hi = (int)Math.Ceiling(rank);
-        return sorted[lo] + ((sorted[hi] - sorted[lo]) * (rank - lo));
-    }
+    private static double Rank(double[] sorted, int percentile) =>
+        sorted[(int)((((long)percentile * sorted.Length) + 99) / 100) - 1];
 
     private static void Validate(IReadOnlyList<double> values)
     {
@@ -134,9 +140,9 @@ public static class PerfStats
         {
             throw new PerfException("limit-exceeded", "too many values");
         }
-        if (values.Any(v => !double.IsFinite(v) || v < 0))
+        if (values.Any(v => !double.IsFinite(v) || v <= 0))
         {
-            throw new PerfException("invalid-sample", "values must be finite and not negative");
+            throw new PerfException("invalid-sample", "values must be finite and greater than 0");
         }
     }
 

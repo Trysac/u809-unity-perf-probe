@@ -25,6 +25,15 @@ public sealed class ValidatorTests
         n => n["frame_ms"]!["mean"] = "x",
         n => n["frame_ms"] = 5,
         n => n["budget"]!["p95_ms_max"] = "x",
+        n => n["budget"]!["p95_ms_max"] = null,
+        n => n["budget"]!["p95_ms_max"] = 0,
+        n => n["budget"] = null,
+        n => n["frame_ms"]!["hitches"] = 1.5,
+        n => n["frame_ms"]!["hitches"] = -1,
+        n => n["commit"] = "ABCDEF1234",
+        n => n["scene"] = string.Empty,
+        n => n["scene"] = new string('x', 201),
+        n => n["machine"]!["gpu_class"] = new string('x', 81),
     ];
 
     private static readonly Action<JsonObject>[] C5Mutations =
@@ -33,6 +42,11 @@ public sealed class ValidatorTests
         n => n["verdict"] = "bogus",
         n => n["summary"] = new string('x', 201),
         n => n["date"] = "yesterday",
+        n => n["summary"] = "two\nlines",
+        n => n["config_sha256"] = new string('A', 64),
+        n => n["findings"]![0]!["message"] = new string('x', 301),
+        n => n["findings"]![0]!["subject"] = string.Empty,
+        n => n["inputs"]![0]!["path"] = string.Empty,
         n => n["config_sha256"] = "abc",
         n => n["findings"] = 5,
         n => n["findings"]![0]!["severity"] = "bogus",
@@ -45,7 +59,7 @@ public sealed class ValidatorTests
     [Fact]
     public void ValidDocumentsPass()
     {
-        Assert.Empty(SchemaValidator.ValidateC3(Valid.C3Json));
+        Assert.Empty(SchemaValidator.ValidateC3(Valid.C3Json!));
         Assert.Empty(SchemaValidator.ValidateC5(WithFinding.ToolJson));
     }
 
@@ -54,7 +68,7 @@ public sealed class ValidatorTests
     {
         foreach (var change in C3Mutations)
         {
-            var node = JsonNode.Parse(Valid.C3Json)!.AsObject();
+            var node = JsonNode.Parse(Valid.C3Json!)!.AsObject();
             change(node);
             Assert.NotEmpty(SchemaValidator.ValidateC3(node.ToJsonString()));
         }

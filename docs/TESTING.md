@@ -13,7 +13,7 @@ Test files in `tests/`, namespace `Trysac.UnityPerfProbe.Tests`:
 
 - `CommandTests.cs`: the command entry point, exit codes and the dry-run default.
 - `ReportTests.cs`: building the C3 report, the extra file and the C5 document.
-- `StatsTests.cs`: percentiles, frame statistics, hitches and the seeded bootstrap comparison, including the `u804-parity` check against an independent reference implementation (not real u804 data).
+- `StatsTests.cs`: percentiles, frame statistics, hitches and the seeded bootstrap comparison, including the parity check against values computed by `u804-ue-perf-probe-toolset`.
 - `ValidatorTests.cs`: exact-shape validation and rejection of unknown keys.
 - `TestData.cs`: shared synthetic sample arrays.
 
@@ -26,7 +26,7 @@ Test files in `tests/`, namespace `Trysac.UnityPerfProbe.Tests`:
 
 ## Not covered by CI
 
-The Unity runtime sampler and the Unity editor and Play Mode tests are not run in CI and were not tested inside Unity.
+The Unity package. Its EditMode tests are in `unity/Tests/Editor`; add the package to `testables` in a project manifest and run them with the Unity Test Runner. The measurement itself was checked by hand in a built Windows player.
 
 ## Layout
 

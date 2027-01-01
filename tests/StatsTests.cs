@@ -7,15 +7,16 @@ public sealed class StatsTests
     private static readonly double[] Example = [10, 11, 12, 13, 14, 15, 16, 17, 18, 100];
     private static readonly double[] Empty = [];
     private static readonly double[] WithNaN = [1, double.NaN];
+    private static readonly double[] WithZero = [1, 0];
     private static readonly double[] WithNegative = [1, -1];
 
     [Fact]
     public void PercentilesOfTheDocumentedExample()
     {
-        // Same method as u804 (linear interpolation between closest ranks): p50 is 14.5 and p95 is 63.1.
-        Assert.Equal(14.5, PerfStats.Percentile(Example, 50), 6);
-        Assert.Equal(63.1, PerfStats.Percentile(Example, 95), 6);
-        Assert.Equal(10, PerfStats.Percentile(Example, 0), 6);
+        // Same method as u804: nearest rank, so every percentile is a measured value.
+        Assert.Equal(14, PerfStats.Percentile(Example, 50), 6);
+        Assert.Equal(100, PerfStats.Percentile(Example, 95), 6);
+        Assert.Equal(10, PerfStats.Percentile(Example, 1), 6);
         Assert.Equal(100, PerfStats.Percentile(Example, 100), 6);
     }
 
@@ -26,8 +27,8 @@ public sealed class StatsTests
         Assert.Equal("invalid-sample", Assert.Throws<PerfException>(() => PerfStats.Percentile(WithNaN, 50)).Code);
         Assert.Equal("invalid-sample", Assert.Throws<PerfException>(() => PerfStats.Percentile(WithNegative, 50)).Code);
         Assert.Equal("bad-percentile", Assert.Throws<PerfException>(() => PerfStats.Percentile(Example, 101)).Code);
-        Assert.Equal("bad-percentile", Assert.Throws<PerfException>(() => PerfStats.Percentile(Example, -1)).Code);
-        Assert.Equal("bad-percentile", Assert.Throws<PerfException>(() => PerfStats.Percentile(Example, double.NaN)).Code);
+        Assert.Equal("bad-percentile", Assert.Throws<PerfException>(() => PerfStats.Percentile(Example, 0)).Code);
+        Assert.Equal("invalid-sample", Assert.Throws<PerfException>(() => PerfStats.Percentile(WithZero, 50)).Code);
         Assert.Throws<ArgumentNullException>(() => PerfStats.Percentile(null!, 50));
     }
 
@@ -43,7 +44,7 @@ public sealed class StatsTests
             for (var i = 0; i < n; i++)
             {
                 seed = ((seed * 1103515245) + 12345) & 0x7fffffff;
-                values[i] = seed % 10000 / 100.0;
+                values[i] = ((seed % 10000) + 1) / 100.0;
             }
             var p50 = PerfStats.Percentile(values, 50);
             var p95 = PerfStats.Percentile(values, 95);
@@ -57,9 +58,12 @@ public sealed class StatsTests
     {
         var s = PerfStats.Compute(Example);
         Assert.Equal(22.6, s.Mean, 6);
-        Assert.Equal(14.5, s.P50, 6);
-        Assert.Equal(63.1, s.P95, 6);
+        Assert.Equal(14, s.P50, 6);
+        Assert.Equal(100, s.P95, 6);
         Assert.Equal(1, s.Hitches);
+        Assert.Equal(0, PerfStats.Compute(Example, 100).Hitches);
+        Assert.Equal(2, PerfStats.Compute(Example, 17).Hitches);
+        Assert.Equal("bad-threshold", Assert.Throws<PerfException>(() => PerfStats.Compute(Example, 0)).Code);
         Assert.Equal(100, s.Worst1PctMs, 6);
         Assert.Throws<ArgumentNullException>(() => PerfStats.Compute(null!));
         Assert.Equal("empty-input", Assert.Throws<PerfException>(() => PerfStats.Compute(Empty)).Code);
@@ -102,11 +106,12 @@ public sealed class StatsTests
         {
             var a = Draw(prev.OrderBy(x => x).ToArray(), prev.Length, ref state);
             var b = Draw(cur.OrderBy(x => x).ToArray(), cur.Length, ref state);
-            diffs.Add(RefPct(b, 95) - RefPct(a, 95));
+            diffs.Add(NearestRank95(b) - NearestRank95(a));
         }
-        Assert.Equal(RefPct(cur, 95) - RefPct(prev, 95), got.DeltaP95Ms, 9);
-        Assert.Equal(RefPct(diffs.ToArray(), 2.5), got.CiLowMs, 9);
-        Assert.Equal(RefPct(diffs.ToArray(), 97.5), got.CiHighMs, 9);
+        Assert.Equal(NearestRank95(cur) - NearestRank95(prev), got.DeltaP95Ms, 9);
+        diffs.Sort();
+        Assert.Equal(diffs[5], got.CiLowMs, 9);
+        Assert.Equal(diffs[195], got.CiHighMs, 9);
     }
 
     [Fact]
@@ -118,7 +123,20 @@ public sealed class StatsTests
         Assert.Equal(5, got.CiLowMs, 9);
         Assert.Equal(5, got.CiHighMs, 9);
         var spread = PerfStats.Compare([10.0, 12, 11, 15, 13, 40, 12], [11.0, 14, 13, 18, 16, 45, 13, 12], 1234, 200);
-        Assert.Equal(3.05, spread.DeltaP95Ms, 9);
+        Assert.Equal(5, spread.DeltaP95Ms, 9);
+    }
+
+    [Fact]
+    public void MatchesTheValuesOfTheU804Code()
+    {
+        // Computed by frame_stats of u804-ue-perf-probe-toolset (core/stats.py, commit 0ccacf43) for the same 140 frames.
+        var frames = Enumerable.Range(0, 137).Select(i => 8.1 + (i * 37 % 50 * 0.25)).Concat([55.5, 61.25, 50.0]).ToList();
+        var got = PerfStats.Compute(frames);
+        Assert.Equal(15.174642857142857, got.Mean, 9);
+        Assert.Equal(14.35, got.P50, 9);
+        Assert.Equal(20.1, got.P95, 9);
+        Assert.Equal(55.5, got.P99, 9);
+        Assert.Equal(2, got.Hitches);
     }
 
     private static double[] Draw(double[] source, int count, ref ulong state)
@@ -139,12 +157,9 @@ public sealed class StatsTests
         return result;
     }
 
-    private static double RefPct(double[] values, double p)
+    private static double NearestRank95(double[] values)
     {
         var s = values.OrderBy(x => x).ToArray();
-        var rank = p / 100 * (s.Length - 1);
-        var lo = (int)Math.Floor(rank);
-        var hi = Math.Min(lo + 1, s.Length - 1);
-        return s[lo] + ((s[hi] - s[lo]) * (rank - lo));
+        return s[(((95 * s.Length) + 99) / 100) - 1];
     }
 }

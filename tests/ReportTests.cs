@@ -20,12 +20,12 @@ public sealed class ReportTests
     public void RunEndsWithWarmupExcludedAndAValidReport()
     {
         var r = TestData.Build(TestData.Json(Frames5));
-        Assert.Empty(SchemaValidator.ValidateC3(r.C3Json));
+        Assert.Empty(SchemaValidator.ValidateC3(r.C3Json!));
         Assert.Empty(SchemaValidator.ValidateC5(r.ToolJson));
-        using var doc = JsonDocument.Parse(r.C3Json);
+        using var doc = JsonDocument.Parse(r.C3Json!);
         var f = doc.RootElement.GetProperty("frame_ms");
         Assert.Equal(12, f.GetProperty("mean").GetDouble(), 3);
-        Assert.Equal(13.8, f.GetProperty("p95").GetDouble(), 3);
+        Assert.Equal(14, f.GetProperty("p95").GetDouble(), 3);
         Assert.Equal(0, f.GetProperty("hitches").GetInt32());
         Assert.Equal(512, doc.RootElement.GetProperty("memory_mb").GetDouble(), 3);
         Assert.Equal("pass", r.Verdict);
@@ -41,7 +41,7 @@ public sealed class ReportTests
         Assert.Equal(6, extra.RootElement.GetProperty("cpu_ms").GetDouble(), 3);
         Assert.Equal(4, extra.RootElement.GetProperty("gpu_ms").GetDouble(), 3);
         Assert.Equal(5, extra.RootElement.GetProperty("gc_alloc_kb").GetDouble(), 3);
-        using var c3 = JsonDocument.Parse(r.C3Json);
+        using var c3 = JsonDocument.Parse(r.C3Json!);
         Assert.Equal(50, c3.RootElement.GetProperty("cpu").GetDouble(), 3);
         Assert.Equal(33.3, c3.RootElement.GetProperty("gpu").GetDouble(), 3);
     }
@@ -50,7 +50,7 @@ public sealed class ReportTests
     public void UnavailableGpuIsNullNeverZero()
     {
         var r = TestData.Build(TestData.Json(Frames5));
-        using var c3 = JsonDocument.Parse(r.C3Json);
+        using var c3 = JsonDocument.Parse(r.C3Json!);
         using var extra = JsonDocument.Parse(r.ExtraJson);
         Assert.Equal(JsonValueKind.Null, c3.RootElement.GetProperty("gpu").ValueKind);
         Assert.Equal(JsonValueKind.Null, extra.RootElement.GetProperty("gpu_ms").ValueKind);
@@ -63,7 +63,7 @@ public sealed class ReportTests
         Assert.Equal("not_measured", r.Verdict);
         Assert.Equal(3, r.ExitCode);
         Assert.Equal("vsync or frame cap on", r.Summary);
-        Assert.Empty(SchemaValidator.ValidateC3(r.C3Json));
+        Assert.Empty(SchemaValidator.ValidateC3(r.C3Json!));
     }
 
     [Fact]
@@ -131,8 +131,8 @@ public sealed class ReportTests
         var r = TestData.Build(TestData.Json(None));
         Assert.Equal("not_measured", r.Verdict);
         Assert.Equal(3, r.ExitCode);
-        Assert.Empty(SchemaValidator.ValidateC3(r.C3Json));
-        using var c3 = JsonDocument.Parse(r.C3Json);
+        Assert.Empty(SchemaValidator.ValidateC3(r.C3Json!));
+        using var c3 = JsonDocument.Parse(r.C3Json!);
         Assert.Equal(JsonValueKind.Null, c3.RootElement.GetProperty("frame_ms").GetProperty("p95").ValueKind);
     }
 
@@ -144,6 +144,7 @@ public sealed class ReportTests
         Assert.Equal("error", f.GetProperty("severity").GetString());
         Assert.Equal("fail", r.Verdict);
         Assert.Equal(1, r.ExitCode);
+        Assert.Null(r.C3Json);
     }
 
     [Fact]
@@ -226,7 +227,7 @@ public sealed class ReportTests
     public void NoOwnTimers()
     {
         // no-own-timers: frame times come from FrameTimingManager and the runtime source holds no Stopwatch.
-        var text = File.ReadAllText(RepoPath("src", "Unity", "Runtime", "PerfSampler.cs.txt"));
+        var text = File.ReadAllText(RepoPath("unity", "Runtime", "PerfSampler.cs"));
         Assert.Contains("FrameTimingManager", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Stopwatch", text, StringComparison.Ordinal);
     }

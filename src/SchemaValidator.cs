@@ -29,24 +29,29 @@ public static class SchemaValidator
             return errors;
         }
         var r = doc.RootElement;
-        Str(r, "scene", errors);
+        Str(r, "scene", 1, 200, errors);
         Number(r, "duration_s", errors, false, 0, double.PositiveInfinity, true);
         Number(r, "warmup_s", errors, false, 0, double.PositiveInfinity, false);
-        Str(r, "engine_version", errors);
+        Str(r, "engine_version", 1, 60, errors);
         Hex(r, "commit", 7, 40, errors);
         if (Exact(r.GetProperty("machine"), "machine", MachineKeys, errors))
         {
             var m = r.GetProperty("machine");
-            Str(m, "gpu_class", errors);
-            Str(m, "cpu_class", errors);
+            Str(m, "gpu_class", 0, 80, errors);
+            Str(m, "cpu_class", 0, 80, errors);
             Enum(m, "os_family", OsFamilies, errors);
         }
-        Str(r, "profile", errors);
+        Str(r, "profile", 0, 120, errors);
         if (Exact(r.GetProperty("frame_ms"), "frame_ms", FrameKeys, errors))
         {
             foreach (var key in FrameKeys)
             {
                 Number(r.GetProperty("frame_ms"), key, errors, true, 0, double.PositiveInfinity, false);
+            }
+            var hitches = r.GetProperty("frame_ms").GetProperty("hitches");
+            if (hitches.ValueKind == JsonValueKind.Number && hitches.TryGetDouble(out var count) && count != Math.Floor(count))
+            {
+                errors.Add("hitches must be an integer or null");
             }
         }
         Number(r, "cpu", errors, true, 0, 100, false);
@@ -54,7 +59,7 @@ public static class SchemaValidator
         Number(r, "memory_mb", errors, true, 0, double.PositiveInfinity, false);
         if (Exact(r.GetProperty("budget"), "budget", BudgetKeys, errors))
         {
-            Number(r.GetProperty("budget"), "p95_ms_max", errors, true, 0, double.PositiveInfinity, false);
+            Number(r.GetProperty("budget"), "p95_ms_max", errors, false, 0, double.PositiveInfinity, true);
         }
         Enum(r, "verdict", Verdicts, errors);
         return errors;
@@ -72,8 +77,8 @@ public static class SchemaValidator
             return errors;
         }
         var r = doc.RootElement;
-        Str(r, "tool", errors);
-        Str(r, "tool_version", errors);
+        Str(r, "tool", 1, 120, errors);
+        Str(r, "tool_version", 1, 60, errors);
         if (!(r.GetProperty("date").ValueKind == JsonValueKind.String
             && DateTimeOffset.TryParse(r.GetProperty("date").GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
         {
@@ -81,24 +86,24 @@ public static class SchemaValidator
         }
         Hex(r, "config_sha256", 64, 64, errors);
         Enum(r, "verdict", Verdicts, errors);
-        var summary = r.GetProperty("summary");
-        if (summary.ValueKind != JsonValueKind.String || (summary.GetString() ?? string.Empty).Length > 200)
+        Str(r, "summary", 1, 200, errors);
+        if (r.GetProperty("summary").ValueKind == JsonValueKind.String && r.GetProperty("summary").GetString()!.Contains('\n', StringComparison.Ordinal))
         {
-            errors.Add("summary must be a string of at most 200 characters");
+            errors.Add("summary must be a single line");
         }
         Items(r, "inputs", InputKeys, errors, item =>
         {
-            Str(item, "path", errors);
+            Str(item, "path", 1, 300, errors);
             Hex(item, "sha256", 64, 64, errors);
         });
         Items(r, "findings", FindingKeys, errors, item =>
         {
-            Str(item, "rule", errors);
+            Str(item, "rule", 1, 120, errors);
             Enum(item, "severity", Severities, errors);
-            Str(item, "subject", errors);
+            Str(item, "subject", 1, 300, errors);
             Scalar(item, "value", errors);
             Scalar(item, "limit", errors);
-            Str(item, "message", errors);
+            Str(item, "message", 1, 300, errors);
         });
         return errors;
     }
@@ -153,11 +158,17 @@ public static class SchemaValidator
         }
     }
 
-    private static void Str(JsonElement o, string key, List<string> errors)
+    private static void Str(JsonElement o, string key, int min, int max, List<string> errors)
     {
         if (!o.TryGetProperty(key, out var v) || v.ValueKind != JsonValueKind.String)
         {
             errors.Add(key + " must be a string");
+            return;
+        }
+        var length = v.GetString()!.Length;
+        if (length < min || length > max)
+        {
+            errors.Add(key + " has a length out of range");
         }
     }
 
@@ -165,7 +176,7 @@ public static class SchemaValidator
     {
         if (!o.TryGetProperty(key, out var v) || v.ValueKind != JsonValueKind.String || !JsonRead.IsHex(v.GetString() ?? string.Empty, min, max))
         {
-            errors.Add(key + " must be a hex string of the right length");
+            errors.Add(key + " must be a lower-case hex string of the right length");
         }
     }
 

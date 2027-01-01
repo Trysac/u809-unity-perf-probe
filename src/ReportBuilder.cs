@@ -8,13 +8,13 @@ namespace Trysac.UnityPerfProbe;
 public sealed record InputFile(string Path, string Sha256);
 
 /// <summary>The three documents of a run and its outcome.</summary>
-/// <param name="C3Json">The perf-report.v1 document.</param>
+/// <param name="C3Json">The perf-report.v1 document, or null when the limits file has no budget: the contract requires one.</param>
 /// <param name="ExtraJson">The content of the .extra.json file.</param>
 /// <param name="ToolJson">The tool-report.v1 document.</param>
 /// <param name="Verdict">pass, fail, advisory or not_measured.</param>
 /// <param name="ExitCode">Process exit code.</param>
 /// <param name="Summary">One-line summary.</param>
-public sealed record BuildResult(string C3Json, string ExtraJson, string ToolJson, string Verdict, int ExitCode, string Summary);
+public sealed record BuildResult(string? C3Json, string ExtraJson, string ToolJson, string Verdict, int ExitCode, string Summary);
 
 /// <summary>Exit codes of the command.</summary>
 public static class ExitCodes
@@ -107,7 +107,7 @@ public static class ReportBuilder
         else
         {
             var frames = post.Select(s => s.FrameMs).ToList();
-            stats = PerfStats.Compute(frames);
+            stats = PerfStats.Compute(frames, limits.HitchMs);
             CheckBudget(stats, limits, findings);
             runs = CheckVariation(raw, limits, findings);
             if (raw.Previous is not null)
@@ -203,9 +203,12 @@ public static class ReportBuilder
             ["findings"] = findings,
             ["summary"] = summary,
         };
-        var c3Json = JsonSerializer.Serialize(c3, Options);
+        var c3Json = limits.P95MsMax is null ? null : JsonSerializer.Serialize(c3, Options);
         var c5Json = JsonSerializer.Serialize(c5, Options);
-        Require(SchemaValidator.ValidateC3(c3Json), "c3-perf-report.v1");
+        if (c3Json is not null)
+        {
+            Require(SchemaValidator.ValidateC3(c3Json), "c3-perf-report.v1");
+        }
         Require(SchemaValidator.ValidateC5(c5Json), "c5-tool-report.v1");
         return new BuildResult(c3Json, JsonSerializer.Serialize(extra, Options), c5Json, verdict, exit, summary);
     }
@@ -263,7 +266,7 @@ public static class ReportBuilder
             ["subject"] = subject,
             ["value"] = value,
             ["limit"] = limit,
-            ["message"] = message,
+            ["message"] = message.Length > 300 ? message[..300] : message,
         };
     }
 

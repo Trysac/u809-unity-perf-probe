@@ -14,7 +14,7 @@ Defended:
 
 Not defended:
 
-- The Unity runtime sampler (`PerfSampler.cs.txt`) was not tested inside Unity and is not compiled by this repository.
+- The Unity package writes to the path given in `-probe-out` with the rights of the player; CI does not compile it.
 - The probe does not verify that the executable under test is the intended build; the caller chooses the samples.
 - Measurements can be distorted by heat, power mode and background load; the verdict does not detect these beyond the recorded `plugged` and `power_mode` values.
 - Publishing to nuget.org needs an account and an API key, which are never stored in the repository.
