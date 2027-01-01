@@ -1,16 +1,14 @@
 # unity-perf-probe
 
-> Unity probe that runs a fixed scene in the built executable after warm-up, reports frame time statistics, CPU, GPU, memory and GC, estimates the cost of effect groups and compares against the budget NuGet package `Trysac.UnityPerfProbe`, namespace `Trysac.UnityPerfProbe`, MIT
-> licensed, .NET >= 10, base class library only.
+> Unity probe that runs a fixed scene in the built executable after warm-up, reports frame time statistics, CPU, GPU, memory and GC, estimates the cost of effect groups, and compares against the budget. NuGet package `Trysac.UnityPerfProbe`, namespace `Trysac.UnityPerfProbe`, MIT licensed, .NET >= 10, base class library only.
 
 ## Docs
 
 - [README](README.md): problem, install, usage example
-- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
 - [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
 - [Testing](docs/TESTING.md): how to run and extend the tests
+- [Security](docs/SECURITY.md): threat model
 
 ## Optional
 
 - [Stack](docs/STACK.md): tools used and discarded
-- [Changelog](CHANGELOG.md): release history

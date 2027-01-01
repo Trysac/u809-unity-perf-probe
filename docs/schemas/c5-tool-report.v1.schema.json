@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "c5-tool-report.v1",
+  "title": "c5-tool-report.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool", "tool_version", "date", "inputs", "config_sha256", "verdict", "findings", "summary"],
+  "properties": {
+    "tool": { "type": "string" },
+    "tool_version": { "type": "string" },
+    "date": { "type": "string", "format": "date-time" },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" }
+        }
+      }
+    },
+    "config_sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+    "verdict": { "enum": ["pass", "fail", "advisory", "not_measured"] },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule", "severity", "subject", "value", "limit", "message"],
+        "properties": {
+          "rule": { "type": "string" },
+          "severity": { "enum": ["info", "warning", "error"] },
+          "subject": { "type": "string" },
+          "value": { "type": ["number", "string", "boolean", "null"] },
+          "limit": { "type": ["number", "string", "boolean", "null"] },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "summary": { "type": "string", "maxLength": 200 }
+  }
+}

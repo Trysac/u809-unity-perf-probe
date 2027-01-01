@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "c3-perf-report.v1",
+  "title": "c3-perf-report.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scene", "duration_s", "warmup_s", "engine_version", "commit", "machine", "profile", "frame_ms", "cpu", "gpu", "memory_mb", "budget", "verdict"],
+  "properties": {
+    "scene": { "type": "string" },
+    "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+    "warmup_s": { "type": "number", "minimum": 0 },
+    "engine_version": { "type": "string" },
+    "commit": { "type": "string", "pattern": "^[0-9a-fA-F]{7,40}$" },
+    "machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gpu_class", "cpu_class", "os_family"],
+      "properties": {
+        "gpu_class": { "type": "string" },
+        "cpu_class": { "type": "string" },
+        "os_family": { "enum": ["windows", "linux", "macos", "android", "ios", "other"] }
+      }
+    },
+    "profile": { "type": "string" },
+    "frame_ms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mean", "p50", "p95", "p99", "hitches"],
+      "properties": {
+        "mean": { "type": ["number", "null"], "minimum": 0 },
+        "p50": { "type": ["number", "null"], "minimum": 0 },
+        "p95": { "type": ["number", "null"], "minimum": 0 },
+        "p99": { "type": ["number", "null"], "minimum": 0 },
+        "hitches": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "cpu": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+    "gpu": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+    "memory_mb": { "type": ["number", "null"], "minimum": 0 },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["p95_ms_max"],
+      "properties": { "p95_ms_max": { "type": ["number", "null"], "minimum": 0 } }
+    },
+    "verdict": { "enum": ["pass", "fail", "advisory", "not_measured"] }
+  }
+}

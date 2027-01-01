@@ -6,11 +6,11 @@
 |---|---|
 | .NET 10 (LTS) + C# 14 | `net10.0`, nullable reference types; the SDK version is pinned in `global.json`. |
 | dotnet CLI + MSBuild | The standard build; shared settings in `Directory.Build.props`, one solution `Library.sln`. |
-| dotnet format | Whitespace, code style (`.editorconfig`) and analyzer fixes; no options to argue about. |
-| .NET analyzers (`latest-recommended`) | Quality, reliability and security rules plus code style in the build, warnings as errors. |
+| dotnet format | Whitespace and code style (`.editorconfig`) and analyzer fixes. |
+| .NET analyzers (`latest-recommended`) | Quality, reliability and security rules in the build, warnings as errors. |
 | xUnit + FsCheck | Example-based and property-based tests. |
 | coverlet | Line coverage of the library; the gate reads its Cobertura report. |
-| NuGet lock files | `packages.lock.json` per project, restored in locked mode: reproducible builds. |
+| NuGet lock files | `packages.lock.json` per project, restored in locked mode. |
 | Semgrep CE + OSV-Scanner | The factory's own rules; OSV advisories over the lock files. |
 | gitleaks | Secret scanning locally and in CI. |
 | GitHub Actions + Dependabot | Thin CI wrapper over the local gates; weekly dependency updates. |
